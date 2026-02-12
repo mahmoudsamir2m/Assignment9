@@ -1,7 +1,6 @@
 import express from "express";
 import * as userService from "./users.service.js";
 import { auth } from "../../middleware/auth.middleware.js";
-import User from "../../database/models/user.model.js";
 
 const router = express.Router();
 
@@ -22,17 +21,31 @@ router.post("/login", async (req, res) => {
     res.status(401).json({ message: error.message });
   }
 });
-
 router.patch("/", auth, async (req, res) => {
-  const updated = await User.findByIdAndUpdate(req.userId, req.body, {
-    new: true,
-  });
-  res.json({ message: "User updated", updated });
+  try {
+    // req.userId comes from the auth middleware (token)
+    const updated = await userService.updateUser(req.userId, req.body);
+    res.json({ message: "User updated", updated });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+router.delete("/", auth, async (req, res) => {
+  try {
+    await userService.deleteUser(req.userId);
+    res.json({ message: "User deleted successfully" });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
 });
 
 router.get("/", auth, async (req, res) => {
-  const user = await User.findById(req.userId);
-  res.json(user);
+  try {
+    const user = await userService.getById(req.userId);
+    res.json(user);
+  } catch (error) {
+    res.status(404).json({ message: error.message });
+  }
 });
 
 export default router;
